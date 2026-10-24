@@ -1,0 +1,236 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum Gender {
+  FEMALE
+  MALE
+  NON_BINARY
+  PREFER_NOT_TO_SAY
+  TRANSGENDER
+}
+
+enum LifeStage {
+  REPRODUCTIVE
+  PRECONCEPTION
+  PREGNANT
+  POSTPARTUM
+  PERIMENOPAUSE
+  POSTMENOPAUSE
+}
+
+enum MenstrualStatus {
+  REGULAR
+  IRREGULAR
+  PERIMENOPAUSE
+  POSTMENOPAUSE
+  NOT_APPLICABLE
+}
+
+enum PregnancyStatus {
+  NOT_PREGNANT
+  TRIMESTER_1
+  TRIMESTER_2
+  TRIMESTER_3
+}
+
+enum PackageCategory {
+  GENERAL
+  WOMENS_HEALTH
+  PREGNANCY
+  FERTILITY
+  MENOPAUSE
+  CONDITION_SPECIFIC
+}
+
+enum Trimester {
+  TRIMESTER_1
+  TRIMESTER_2
+  TRIMESTER_3
+}
+
+enum OrderStatus {
+  PENDING
+  SAMPLE_COLLECTED
+  PROCESSING
+  COMPLETED
+  CANCELLED
+}
+
+enum BookingStatus {
+  PENDING
+  CONFIRMED
+  SAMPLE_COLLECTED
+  PROCESSING
+  COMPLETED
+  CANCELLED
+}
+
+model User {
+  id              String    @id @default(cuid())
+  email           String    @unique
+  passwordHash    String
+  name            String
+  avatar          String?
+  role            String    @default("USER")
+  phone           String?
+  dateOfBirth     DateTime?
+  gender          Gender?
+  createdAt       DateTime  @default(now())
+  updatedAt       DateTime  @updatedAt
+  lastLoginAt     DateTime?
+
+  healthProfile   UserHealthProfile?
+  bookings        Booking[]
+  clinicalOrders  ClinicalOrder[] @relation("PatientOrders")
+  providerOrders  ClinicalOrder[] @relation("ProviderOrders")
+  addresses       Address[]
+  familyMembers   FamilyMember[] @relation("FamilyOwner")
+  familyLinks     FamilyMember[] @relation("FamilyMember")
+}
+
+model UserHealthProfile {
+  id                 String    @id @default(cuid())
+  userId             String    @unique
+  dateOfBirth        DateTime
+  gender             Gender
+  lifeStage          LifeStage?
+  menstrualStatus    MenstrualStatus?
+  lastMenstrualDate  DateTime?
+  cycleLength        Int?
+  conditions         String[]
+  pregnancyStatus    PregnancyStatus @default(NOT_PREGNANT)
+  dueDate            DateTime?
+  organInventory     Json?
+  privacyFlags       Json      @default("{}")
+  createdAt          DateTime  @default(now())
+  updatedAt          DateTime  @updatedAt
+
+  user               User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+model Address {
+  id          String   @id @default(cuid())
+  userId      String
+  label       String
+  line1       String
+  line2       String?
+  city        String
+  state       String
+  postalCode  String
+  country     String   @default("India")
+  isDefault   Boolean  @default(false)
+  latitude    Float?
+  longitude   Float?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  bookings    Booking[]
+}
+
+model FamilyMember {
+  id          String   @id @default(cuid())
+  ownerId     String
+  memberId    String
+  relationship String
+  canManage   Boolean  @default(false)
+  createdAt   DateTime @default(now())
+
+  owner       User     @relation("FamilyOwner", fields: [ownerId], references: [id], onDelete: Cascade)
+  member      User     @relation("FamilyMember", fields: [memberId], references: [id], onDelete: Cascade)
+
+  @@unique([ownerId, memberId])
+}
+
+model TestPackage {
+  id                    String       @id @default(cuid())
+  code                  String       @unique
+  name                  String
+  description           String
+  category              PackageCategory
+  targetLifeStages      LifeStage[]
+  targetGenders         Gender[]     @default([FEMALE])
+  basePrice             Int
+  discountedPrice       Int?
+  biomarkers            String[]
+  cycleDayGuidance      Json?
+  pregnancyTrimester    Trimester?
+  isSensitive           Boolean      @default(false)
+  discreetPackaging     Boolean      @default(false)
+  requiresFasting       Boolean      @default(false)
+  preparationNotes      String?
+  isActive              Boolean      @default(true)
+  sortOrder             Int          @default(0)
+  createdAt             DateTime     @default(now())
+  updatedAt             DateTime     @updatedAt
+
+  bookings              Booking[]
+  clinicalOrders        ClinicalOrder[]
+}
+
+model Booking {
+  id                   String        @id @default(cuid())
+  userId               String
+  packageId            String
+  targetUserId         String?
+  status               BookingStatus @default(PENDING)
+  scheduledAt          DateTime?
+  addressId            String?
+  totalAmount          Int
+  paymentStatus        String        @default("PENDING")
+  paymentId            String?
+  cycleDayAtBooking    Int?
+  optimalWindow        Boolean       @default(false)
+  healthProfileId      String?
+  notes                String?
+  createdAt            DateTime      @default(now())
+  updatedAt            DateTime      @updatedAt
+
+  user                 User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  pkg                  TestPackage   @relation(fields: [packageId], references: [id])
+  address              Address?      @relation(fields: [addressId], references: [id])
+  clinicalOrder        ClinicalOrder?
+  labInterpretation    LabInterpretation?
+}
+
+model ClinicalOrder {
+  id              String      @id @default(cuid())
+  patientId       String
+  providerId      String
+  packageId       String
+  clinicalNotes   String
+  organInventory  Json
+  status          OrderStatus @default(PENDING)
+  bookingId       String?     @unique
+  createdAt       DateTime    @default(now())
+  updatedAt       DateTime    @updatedAt
+
+  patient         User        @relation("PatientOrders", fields: [patientId], references: [id])
+  provider        User        @relation("ProviderOrders", fields: [providerId], references: [id])
+  pkg             TestPackage @relation(fields: [packageId], references: [id])
+  booking         Booking?    @relation(fields: [bookingId], references: [id])
+}
+
+model LabInterpretation {
+  id          String   @id @default(cuid())
+  bookingId   String   @unique
+  reportId    String
+  payload     Json
+  receivedAt  DateTime @default(now())
+
+  booking     Booking  @relation(fields: [bookingId], references: [id])
+}
+
+model RefreshToken {
+  id        String   @id @default(cuid())
+  userId    String
+  token     String   @unique
+  expiresAt DateTime
+  createdAt DateTime @default(now())
+}

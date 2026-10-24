@@ -1,0 +1,24 @@
+{
+  "compilerOptions": {
+    "target": "ES2022",
+    "module": "NodeNext",
+    "moduleResolution": "NodeNext",
+    "lib": ["ES2022"],
+    "strict": true,
+    "skipLibCheck": true,
+    "esModuleInterop": true,
+    "allowSyntheticDefaultImports": true,
+    "forceConsistentCasingInFileNames": true,
+    "resolveJsonModule": true,
+    "isolatedModules": true,
+    "noEmit": true,
+    "baseUrl": ".",
+    "paths": {
+      "@healthians/ui": ["packages/ui/src"],
+      "@healthians/shared-types": ["packages/shared-types/src"],
+      "@healthians/api": ["apps/api/src"],
+      "@healthians/web": ["apps/web/src"]
+    }
+  },
+  "exclude": ["node_modules", "dist", "build", ".next"]
+}

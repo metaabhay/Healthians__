@@ -1,0 +1,14 @@
+{
+  "$schema": "https://turbo.build/schema.json",
+  "tasks": {
+    "dev": { "cache": false, "persistent": true },
+    "build": { "dependsOn": ["^build"], "outputs": ["dist/**", ".next/**", "build/**"] },
+    "db:generate": { "outputs": ["node_modules/.prisma/client/**"] },
+    "db:push": {},
+    "db:migrate": {},
+    "db:seed": {},
+    "lint": { "outputs": [] },
+    "test": { "outputs": ["coverage/**"], "dependsOn": [] },
+    "storybook": { "cache": false, "persistent": true }
+  }
+}

@@ -1,0 +1,135 @@
+:root {
+    /* Clinical Primary - Trust, reliability */
+    --color-clinical-50: #f0f7ff;
+    --color-clinical-100: #e0efff;
+    --color-clinical-200: #b9dfff;
+    --color-clinical-300: #7cc4ff;
+    --color-clinical-400: #36a3ff;
+    --color-clinical-500: #0c84e8;
+    --color-clinical-600: #0068c0;
+    --color-clinical-700: #005199;
+    --color-clinical-800: #05437d;
+    --color-clinical-900: #0a3863;
+    --color-clinical-950: #062744;
+
+    /* Wellness Accent - Women's health, warmth */
+    --color-wellness-50: #fdf2f8;
+    --color-wellness-100: #fce7f3;
+    --color-wellness-200: #fbcfe8;
+    --color-wellness-300: #f9a8d4;
+    --color-wellness-400: #f472b6;
+    --color-wellness-500: #ec4899;
+    --color-wellness-600: #db2777;
+    --color-wellness-700: #be185d;
+    --color-wellness-800: #9d174d;
+    --color-wellness-900: #831843;
+    --color-wellness-950: #500724;
+
+    /* Biomarker Status - Color-blind safe */
+    --color-biomarker-low: #f59e0b;
+    --color-biomarker-normal: #059669;
+    --color-biomarker-high: #dc2626;
+    --color-biomarker-critical: #7c2d12;
+    --color-biomarker-pending: #6b7280;
+
+    /* Surface & Neutrals */
+    --color-surface-primary: #ffffff;
+    --color-surface-secondary: #fafafa;
+    --color-surface-tertiary: #f5f5f5;
+
+    --color-background-primary: #ffffff;
+    --color-background-secondary: #fafafa;
+    --color-background-tertiary: #f5f5f5;
+
+    --color-border-primary: #e5e5e5;
+    --color-border-secondary: #d4d4d4;
+    --color-border-focus: #0c84e8;
+
+    --color-text-primary: #171717;
+    --color-text-secondary: #525252;
+    --color-text-tertiary: #a3a3a3;
+    --color-text-inverse: #ffffff;
+
+    --color-primary: #0068c0;
+    --color-primary-foreground: #ffffff;
+    --color-accent: #ec4899;
+    --color-accent-foreground: #ffffff;
+
+    --font-inter: 'Inter', system-ui, sans-serif;
+    --font-jetbrains-mono: 'JetBrains Mono', monospace;
+  }
+
+  .dark {
+    /* Dark mode overrides */
+    --color-clinical-50: #062744;
+    --color-clinical-100: #0a3863;
+    --color-clinical-200: #05437d;
+    --color-clinical-300: #005199;
+    --color-clinical-400: #0068c0;
+    --color-clinical-500: #0c84e8;
+    --color-clinical-600: #36a3ff;
+    --color-clinical-700: #7cc4ff;
+    --color-clinical-800: #b9dfff;
+    --color-clinical-900: #e0efff;
+    --color-clinical-950: #f0f7ff;
+
+    --color-wellness-50: #500724;
+    --color-wellness-100: #831843;
+    --color-wellness-200: #9d174d;
+    --color-wellness-300: #be185d;
+    --color-wellness-400: #db2777;
+    --color-wellness-500: #ec4899;
+    --color-wellness-600: #f472b6;
+    --color-wellness-700: #f9a8d4;
+    --color-wellness-800: #fbcfe8;
+    --color-wellness-900: #fce7f3;
+    --color-wellness-950: #fdf2f8;
+
+    --color-biomarker-low: #fbbf24;
+    --color-biomarker-normal: #10b981;
+    --color-biomarker-high: #ef4444;
+    --color-biomarker-critical: #991b1b;
+    --color-biomarker-pending: #9ca3af;
+
+    --color-surface-primary: #0a0a0a;
+    --color-surface-secondary: #171717;
+    --color-surface-tertiary: #262626;
+
+    --color-background-primary: #0a0a0a;
+    --color-background-secondary: #171717;
+    --color-background-tertiary: #262626;
+
+    --color-border-primary: #262626;
+    --color-border-secondary: #404040;
+    --color-border-focus: #36a3ff;
+
+    --color-text-primary: #fafafa;
+    --color-text-secondary: #d4d4d4;
+    --color-text-tertiary: #737373;
+    --color-text-inverse: #0a0a0a;
+
+    --color-primary: #36a3ff;
+    --color-primary-foreground: #0a0a0a;
+    --color-accent: #f472b6;
+    --color-accent-foreground: #0a0a0a;
+  }
+
+* {
+  border-color: var(--color-border-primary);
+}
+
+body {
+  background-color: var(--color-background-primary);
+  color: var(--color-text-primary);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  font-feature-settings: 'cv02', 'cv03', 'cv04', 'cv11';
+}
+
+html {
+  scroll-behavior: smooth;
+}
+
+.text-balance { text-wrap: balance; }
+.scrollbar-hide { -ms-overflow-style: none; scrollbar-width: none; }
+.scrollbar-hide::-webkit-scrollbar { display: none; }
