@@ -121,7 +121,10 @@ export function InterpretationCard({ data, showTrend = true, showCycleContext = 
 function TrendChart({ data, referenceRange, height = 80 }: { data: { date: string; value: number }[]; referenceRange: { min: number; max: number }; height: number }) {
   const minVal = Math.min(...data.map((d) => d.value), referenceRange.min * 0.8);
   const maxVal = Math.max(...data.map((d) => d.value), referenceRange.max * 1.2);
-  const range = maxVal - minVal;
+  const range = maxVal - minVal || 1;
+  const bandTop = height - ((referenceRange.max - minVal) / range) * height;
+  const bandBottom = height - ((referenceRange.min - minVal) / range) * height;
+  const bandHeight = Math.max(0, bandBottom - bandTop);
 
   return (
     <svg width="100%" height={height} viewBox={`0 0 100 ${height}`} preserveAspectRatio="none" className="w-full">
@@ -133,9 +136,9 @@ function TrendChart({ data, referenceRange, height = 80 }: { data: { date: strin
       </defs>
       <rect
         x="0"
-        y={((referenceRange.max - minVal) / range) * height}
+        y={bandTop}
         width="100%"
-        height={((referenceRange.min - referenceRange.max) / range) * height}
+        height={bandHeight}
         fill="var(--color-biomarker-normal)"
         opacity="0.1"
       />

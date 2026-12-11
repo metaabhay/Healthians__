@@ -1,9 +1,9 @@
 import { Module } from '@nestjs/common';
-import { LabIntegrationController } from './lab-integration.controller';
+import { LabIntegrationController, ReportsController } from './lab-integration.controller';
 import { LabIntegrationService } from './lab-integration.service';
 
 @Module({
-  controllers: [LabIntegrationController],
+  controllers: [LabIntegrationController, ReportsController],
   providers: [LabIntegrationService],
   exports: [LabIntegrationService],
 })

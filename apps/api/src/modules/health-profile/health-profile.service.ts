@@ -1,60 +1,138 @@
-import { Injectable, NotFoundException } from '@nestjs/common';
+import { Injectable, BadRequestException } from '@nestjs/common';
+import { Gender, Prisma } from '@prisma/client';
+import * as bcrypt from 'bcrypt';
 import { PrismaService } from '../../prisma/prisma.service';
-import { CreateHealthProfileDto, UpdateHealthProfileDto } from './dto/create-health-profile.dto';
+import { CreateHealthProfileDto } from './dto/create-health-profile.dto';
+import { UpdateHealthProfileDto } from './dto/update-health-profile.dto';
 import { LifeStageWizardDto } from './dto/life-stage-wizard.dto';
+import {
+  calculateCycleDay,
+  getCyclePhase,
+  scorePackagesForProfile,
+} from '../../common/utils/cycle.util';
+
+interface StoredPrivacyFlags {
+  discreetPackaging?: boolean;
+  privateResults?: boolean;
+  noSensitiveMarketing?: boolean;
+  pinHash?: string;
+  hasPin?: boolean;
+}
 
 @Injectable()
 export class HealthProfileService {
   constructor(private prisma: PrismaService) {}
 
   async getProfile(userId: string) {
-    return this.prisma.userHealthProfile.findUnique({ where: { userId } });
+    const profile = await this.prisma.userHealthProfile.findUnique({ where: { userId } });
+    return profile ? this.sanitizeProfile(profile) : null;
   }
 
   async createOrUpdateProfile(userId: string, dto: CreateHealthProfileDto | UpdateHealthProfileDto) {
     const existing = await this.prisma.userHealthProfile.findUnique({ where: { userId } });
 
-    const data: any = { ...dto };
+    const data: Record<string, unknown> = { ...dto };
     if (dto.dateOfBirth) data.dateOfBirth = new Date(dto.dateOfBirth);
     if (dto.lastMenstrualDate) data.lastMenstrualDate = new Date(dto.lastMenstrualDate);
     if (dto.dueDate) data.dueDate = new Date(dto.dueDate);
-    if (dto.privacyFlags) data.privacyFlags = dto.privacyFlags;
+
+    if (dto.privacyFlags) {
+      const prevFlags = (existing?.privacyFlags as StoredPrivacyFlags | null) || {};
+      const { pin, ...restFlags } = dto.privacyFlags;
+      const nextFlags: StoredPrivacyFlags = {
+        ...prevFlags,
+        ...restFlags,
+      };
+      if (pin) {
+        nextFlags.pinHash = await bcrypt.hash(pin, 10);
+        nextFlags.hasPin = true;
+      }
+      data.privacyFlags = nextFlags as unknown as Prisma.InputJsonValue;
+    }
 
     if (existing) {
-      return this.prisma.userHealthProfile.update({ where: { userId }, data });
-    } else {
-      return this.prisma.userHealthProfile.create({ data: { userId, ...data } });
+      const updated = await this.prisma.userHealthProfile.update({
+        where: { userId },
+        data: data as Prisma.UserHealthProfileUpdateInput,
+      });
+      return this.sanitizeProfile(updated);
     }
+
+    const user = await this.prisma.user.findUnique({ where: { id: userId } });
+    const resolvedDob = (data.dateOfBirth as Date | undefined) || user?.dateOfBirth;
+    const resolvedGender = (data.gender as Gender | undefined) || user?.gender || Gender.FEMALE;
+
+    if (!resolvedDob) {
+      throw new BadRequestException('dateOfBirth is required when creating a health profile');
+    }
+
+    const created = await this.prisma.userHealthProfile.create({
+      data: {
+        ...(data as Omit<Prisma.UserHealthProfileUncheckedCreateInput, 'userId' | 'dateOfBirth' | 'gender'>),
+        userId,
+        dateOfBirth: resolvedDob,
+        gender: resolvedGender,
+      },
+    });
+    return this.sanitizeProfile(created);
+  }
+
+  async verifyPin(userId: string, pin: string): Promise<{ valid: boolean }> {
+    const profile = await this.prisma.userHealthProfile.findUnique({ where: { userId } });
+    const flags = (profile?.privacyFlags as StoredPrivacyFlags | null) || {};
+    if (!flags.pinHash) {
+      return { valid: false };
+    }
+    const valid = await bcrypt.compare(pin, flags.pinHash);
+    return { valid };
   }
 
   async processWizard(userId: string, dto: LifeStageWizardDto) {
-    const profileData: any = {};
+    const profileData: Partial<CreateHealthProfileDto> = {};
+    const existing = await this.prisma.userHealthProfile.findUnique({ where: { userId } });
+    const user = await this.prisma.user.findUnique({ where: { id: userId } });
 
-    if (dto.step >= 1 && dto.step1) {
+    if (dto.step1) {
       const { age, menstrualStatus, lastMenstrualDate, cycleLength } = dto.step1;
       const currentYear = new Date().getFullYear();
-      profileData.dateOfBirth = new Date(currentYear - age, 0, 1);
-      if (menstrualStatus) profileData.menstrualStatus = menstrualStatus;
-      if (lastMenstrualDate) profileData.lastMenstrualDate = new Date(lastMenstrualDate);
+      profileData.dateOfBirth = new Date(currentYear - age, 0, 1).toISOString();
+      if (menstrualStatus) profileData.menstrualStatus = menstrualStatus as CreateHealthProfileDto['menstrualStatus'];
+      if (lastMenstrualDate) profileData.lastMenstrualDate = lastMenstrualDate;
       if (cycleLength) profileData.cycleLength = cycleLength;
+    } else if (!existing) {
+      const fallbackDob = user?.dateOfBirth || new Date(new Date().getFullYear() - 28, 0, 1);
+      profileData.dateOfBirth = fallbackDob.toISOString();
     }
 
-    if (dto.step >= 2 && dto.step2) {
-      const { lifeStage, goal, pregnancyTrimester } = dto.step2;
-      if (lifeStage) profileData.lifeStage = lifeStage;
-      if (pregnancyTrimester) profileData.pregnancyStatus = pregnancyTrimester;
+    if (!existing) {
+      profileData.gender =
+        (user?.gender as CreateHealthProfileDto['gender']) || ('FEMALE' as CreateHealthProfileDto['gender']);
     }
 
-    if (dto.step >= 3 && dto.step3) {
-      if (dto.step3.conditions) profileData.conditions = dto.step3.conditions;
+    if (dto.step2) {
+      const { lifeStage, pregnancyTrimester } = dto.step2;
+      if (lifeStage) profileData.lifeStage = lifeStage as CreateHealthProfileDto['lifeStage'];
+      if (pregnancyTrimester) {
+        profileData.pregnancyStatus =
+          pregnancyTrimester as unknown as CreateHealthProfileDto['pregnancyStatus'];
+      }
+    }
+
+    if (dto.step3?.conditions) {
+      profileData.conditions = dto.step3.conditions;
     }
 
     return this.createOrUpdateProfile(userId, profileData);
   }
 
   async getRecommendations(userId: string) {
-    const profile = await this.getProfile(userId);
-    if (!profile) return [];
+    const profile = await this.prisma.userHealthProfile.findUnique({ where: { userId } });
+    if (!profile) {
+      return this.prisma.testPackage.findMany({
+        where: { isActive: true },
+        orderBy: { sortOrder: 'asc' },
+      });
+    }
 
     const packages = await this.prisma.testPackage.findMany({
       where: {
@@ -67,47 +145,26 @@ export class HealthProfileService {
       orderBy: { sortOrder: 'asc' },
     });
 
-    return packages.map((pkg) => {
-      let score = 0;
-      const reasons: string[] = [];
-
-      if (profile.lifeStage && pkg.targetLifeStages.includes(profile.lifeStage)) {
-        score += 50;
-        reasons.push(`Matches your life stage (${profile.lifeStage})`);
-      }
-      if (pkg.targetGenders.includes(profile.gender)) {
-        score += 20;
-      }
-      if (profile.conditions.length > 0) {
-        const conditionMatches = pkg.biomarkers.filter((b) =>
-          profile.conditions.some((c) => b.toLowerCase().includes(c.toLowerCase()))
-        );
-        if (conditionMatches.length > 0) {
-          score += 30;
-          reasons.push(`Relevant for: ${profile.conditions.join(', ')}`);
-        }
-      }
-
-      return { ...pkg, matchScore: score, matchReasons: reasons };
-    }).sort((a, b) => b.matchScore - a.matchScore);
+    return scorePackagesForProfile(packages, profile);
   }
 
-  async calculateCycleDay(userId: string, lastMenstrualDate: string, cycleLength = 28) {
+  async calculateCycleDay(_userId: string, lastMenstrualDate: string, cycleLength = 28) {
     const lmp = new Date(lastMenstrualDate);
-    const today = new Date();
-    const diffTime = today.getTime() - lmp.getTime();
-    const diffDays = Math.floor(diffTime / (1000 * 60 * 60 * 24));
-    const cycleDay = ((diffDays % cycleLength) + cycleLength) % cycleLength + 1;
-
-    const phase = this.getCyclePhase(cycleDay, cycleLength);
+    const cycleDay = calculateCycleDay(lmp, cycleLength);
+    const phase = getCyclePhase(cycleDay, cycleLength);
 
     return { cycleDay, phase, lastMenstrualDate: lmp.toISOString() };
   }
 
-  private getCyclePhase(day: number, length = 28): string {
-    if (day <= 5) return 'MENSTRUAL';
-    if (day <= 14) return 'FOLLICULAR';
-    if (day <= 17) return 'OVULATORY';
-    return 'LUTEAL';
+  private sanitizeProfile<T extends { privacyFlags: Prisma.JsonValue }>(profile: T): T {
+    const flags = (profile.privacyFlags as StoredPrivacyFlags | null) || {};
+    const { pinHash, ...publicFlags } = flags;
+    return {
+      ...profile,
+      privacyFlags: {
+        ...publicFlags,
+        hasPin: Boolean(pinHash || publicFlags.hasPin),
+      },
+    };
   }
 }

@@ -27,6 +27,7 @@ export { PregnancyProgress } from './components/womens-health/PregnancyProgress'
 export { CyclePhaseBadge } from './components/womens-health/CyclePhaseBadge';
 export { BiomarkerChip } from './components/womens-health/BiomarkerChip';
 
+export { api } from './lib/api';
 export { cn, formatPrice, formatDate, formatDateTime, getInitials, calculateCycleDay, getCyclePhase } from './lib/utils';
 export { healthProfileSchema, lifeStageWizardSchema, bookingSchema, cycleCalculationSchema } from './lib/validations';
 export { GENDERS, MENSTRUAL_STATUSES, PREGNANCY_STATUSES, LIFE_STAGES, PACKAGE_CATEGORIES, TRIMESTERS, ORDER_STATUSES, BIOMARKER_FLAGS, SEVERITY_LEVELS, CYCLE_PHASES, COMMON_CONDITIONS, WOMENS_HEALTH_GOALS, BIOMARKER_CYCLE_GUIDANCE } from './lib/constants';

@@ -21,7 +21,7 @@ export function AuthLayout({ children, title, description, footer, isLoading }: 
         {/* Logo */}
         <div className="text-center mb-8">
           <Link href="/" className="text-3xl font-bold text-text-primary">Healthians</Link>
-          <p className="text-sm text-text-tertiary mt-1">Women\'s Health Platform</p>
+          <p className="text-sm text-text-tertiary mt-1">Women&apos;s Health Platform</p>
         </div>
 
         {/* Card */}

@@ -1,14 +1,18 @@
+'use client';
+
 import { PublicLayout } from '@/components/layout/PublicLayout';
-import { WomensHealthHub } from '@healthians/ui';
+import { WomensHealthHub, Button } from '@healthians/ui';
 import Link from 'next/link';
-import { Button } from '@healthians/ui';
+import { useRouter } from 'next/navigation';
 
 export const dynamic = 'force-dynamic';
 
 export default function HomePage() {
+  const router = useRouter();
+
   return (
     <PublicLayout>
-      <main className="min-h-screen">
+      <div className="min-h-screen">
         {/* Hero Section */}
         <section className="relative overflow-hidden bg-gradient-to-b from-primary-50 via-background-primary to-wellness-50 dark:from-primary-900/20 dark:via-background-primary dark:to-wellness-900/20 py-20 lg:py-32">
           <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
@@ -63,8 +67,8 @@ export default function HomePage() {
         </section>
 
         {/* Women's Health Hub */}
-        <section className="py-20 lg:py-28">
-          <WomensHealthHub onNavigate={(path) => (window.location.href = path)} />
+        <section className="py-20 lg:py-28 mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+          <WomensHealthHub onNavigate={(path) => router.push(path)} />
         </section>
 
         {/* CTA */}
@@ -84,14 +88,18 @@ export default function HomePage() {
                 </Button>
               </Link>
               <Link href="/packages">
-                <Button size="lg" variant="outline" className="w-full sm:w-auto bg-transparent border-primary-foreground/50 hover:bg-primary-foreground/10">
+                <Button
+                  size="lg"
+                  variant="outline"
+                  className="w-full sm:w-auto bg-transparent border-primary-foreground/50 hover:bg-primary-foreground/10"
+                >
                   Browse All Packages
                 </Button>
               </Link>
             </div>
           </div>
         </section>
-      </main>
+      </div>
     </PublicLayout>
   );
 }

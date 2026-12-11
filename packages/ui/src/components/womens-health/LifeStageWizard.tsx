@@ -21,7 +21,8 @@ const WIZARD_STEPS = [
 ];
 
 interface LifeStageWizardProps {
-  onComplete?: (data: WizardData) => void;
+  onComplete?: (data: WizardData) => void | Promise<void>;
+  onBookPackage?: (packageCode: string) => void;
   initialData?: Partial<WizardData>;
 }
 
@@ -36,7 +37,7 @@ interface WizardData {
   pregnancyTrimester?: string;
 }
 
-export function LifeStageWizard({ onComplete, initialData }: LifeStageWizardProps) {
+export function LifeStageWizard({ onComplete, onBookPackage, initialData }: LifeStageWizardProps) {
   const [currentStep, setCurrentStep] = useState(1);
   const [data, setData] = useState<WizardData>({
     age: initialData?.age || 28,
@@ -64,9 +65,11 @@ export function LifeStageWizard({ onComplete, initialData }: LifeStageWizardProp
 
   const handleSubmit = async () => {
     setIsSubmitting(true);
-    await new Promise((r) => setTimeout(r, 1000));
-    onComplete?.(data);
-    setIsSubmitting(false);
+    try {
+      await onComplete?.(data);
+    } finally {
+      setIsSubmitting(false);
+    }
   };
 
   const getRecommendations = (): TestPackage[] => {
@@ -353,15 +356,15 @@ export function LifeStageWizard({ onComplete, initialData }: LifeStageWizardProp
                     </div>
                     <div className="flex items-center gap-3">
                       <span className="text-lg font-bold text-text-primary">₹{pkg.price.toLocaleString()}</span>
-                      <Button size="sm" onClick={() => alert(`Booking ${pkg.name}`)}>Book</Button>
+                      <Button size="sm" onClick={() => onBookPackage ? onBookPackage(pkg.code) : onComplete?.(data)}>Book</Button>
                     </div>
                   </div>
                 ))}
               </div>
 
-              <Button onClick={handleSubmit} disabled={isSubmitting} className="w-full" size="lg">
-                {isSubmitting ? <Loader2 className="h-4 w-4 animate-spin" /> : 'Get Started'}
-              </Button>
+              <p className="text-xs text-text-tertiary">
+                Click &quot;Save &amp; Continue&quot; below to save your profile and explore personalized packages.
+              </p>
             </CardContent>
           </Card>
         )}
@@ -374,7 +377,11 @@ export function LifeStageWizard({ onComplete, initialData }: LifeStageWizardProp
         </Button>
         <div className="flex gap-2">
           {currentStep < 4 && <Button onClick={handleNext}>Next</Button>}
-          {currentStep === 4 && <Button onClick={handleSubmit} disabled={isSubmitting} size="lg">{isSubmitting ? <Loader2 className="h-4 w-4 animate-spin" /> : 'Get Started'}</Button>}
+          {currentStep === 4 && (
+            <Button onClick={handleSubmit} disabled={isSubmitting} size="lg">
+              {isSubmitting ? <Loader2 className="h-4 w-4 animate-spin" /> : 'Save & Continue'}
+            </Button>
+          )}
         </div>
       </div>
     </div>

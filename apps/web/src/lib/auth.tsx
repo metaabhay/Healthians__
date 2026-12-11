@@ -1,29 +1,20 @@
 'use client';
 
-import { useState, useEffect, useCallback, ReactNode } from 'react';
+import React, { createContext, useContext, useState, useEffect, useCallback, ReactNode } from 'react';
+import { api } from '@healthians/ui';
 
-interface User {
+export interface User {
   id: string;
   name: string;
   email: string;
   avatar?: string;
   role?: 'USER' | 'PROVIDER' | 'ADMIN';
+  phone?: string;
+  gender?: string;
+  dateOfBirth?: string;
 }
 
-interface AuthState {
-  user: User | null;
-  isLoading: boolean;
-  isAuthenticated: boolean;
-}
-
-interface AuthActions {
-  login: (email: string, password: string) => Promise<void>;
-  register: (data: RegisterData) => Promise<void>;
-  logout: () => void;
-  updateUser: (data: Partial<User>) => void;
-}
-
-interface RegisterData {
+export interface RegisterData {
   name: string;
   email: string;
   password: string;
@@ -31,95 +22,157 @@ interface RegisterData {
   dateOfBirth?: string;
 }
 
-// Simple state management without React Context
-let authState: AuthState = {
-  user: null,
-  isLoading: true,
-  isAuthenticated: false,
-};
-
-let authActions: AuthActions | null = null;
-
-export function initializeAuth() {
-  if (typeof window !== 'undefined' && !authActions) {
-    const stored = localStorage.getItem('auth_user');
-    if (stored) {
-      try {
-        const user = JSON.parse(stored);
-        authState = { user, isLoading: false, isAuthenticated: true };
-      } catch {
-        localStorage.removeItem('auth_user');
-        authState = { user: null, isLoading: false, isAuthenticated: false };
-      }
-    } else {
-      authState = { user: null, isLoading: false, isAuthenticated: false };
-    }
-
-    authActions = {
-      login: async (email: string, password: string) => {
-        authState = { ...authState, isLoading: true };
-        await new Promise((r) => setTimeout(r, 1000));
-        const mockUser: User = { id: '1', name: 'Priya Sharma', email, avatar: undefined, role: 'USER' };
-        authState = { user: mockUser, isLoading: false, isAuthenticated: true };
-        localStorage.setItem('auth_user', JSON.stringify(mockUser));
-      },
-      register: async (data: RegisterData) => {
-        authState = { ...authState, isLoading: true };
-        await new Promise((r) => setTimeout(r, 1000));
-        const mockUser: User = { id: '1', name: data.name, email: data.email, avatar: undefined, role: 'USER' };
-        authState = { user: mockUser, isLoading: false, isAuthenticated: true };
-        localStorage.setItem('auth_user', JSON.stringify(mockUser));
-      },
-      logout: () => {
-        authState = { user: null, isLoading: false, isAuthenticated: false };
-        localStorage.removeItem('auth_user');
-      },
-      updateUser: (data: Partial<User>) => {
-        if (authState.user) {
-          authState = { ...authState, user: { ...authState.user, ...data } };
-          localStorage.setItem('auth_user', JSON.stringify(authState.user));
-        }
-      },
-    };
-  }
+interface AuthContextValue {
+  user: User | null;
+  isLoading: boolean;
+  isAuthenticated: boolean;
+  login: (email: string, password: string) => Promise<User>;
+  register: (data: RegisterData) => Promise<User>;
+  logout: () => Promise<void>;
+  updateUser: (data: Partial<User>) => void;
+  refreshUser: () => Promise<void>;
 }
 
-// Initialize on module load (client-side only)
-if (typeof window !== 'undefined') {
-  initializeAuth();
-}
+const AuthContext = createContext<AuthContextValue | null>(null);
 
-// React hooks to access auth state
-export function useAuthState() {
-  const [state, setState] = useState<AuthState>(authState);
+export function AuthProvider({ children }: { children: ReactNode }) {
+  const [user, setUser] = useState<User | null>(null);
+  const [isLoading, setIsLoading] = useState(true);
 
-  useEffect(() => {
-    const checkAuth = () => {
+  const persistSession = useCallback(
+    (nextUser: User, accessToken?: string, refreshToken?: string) => {
+      setUser(nextUser);
       if (typeof window !== 'undefined') {
-        initializeAuth();
-        setState(authState);
+        localStorage.setItem('auth_user', JSON.stringify(nextUser));
+        if (accessToken) localStorage.setItem('auth_token', accessToken);
+        if (refreshToken) localStorage.setItem('auth_refresh_token', refreshToken);
       }
-    };
-    checkAuth();
+    },
+    [],
+  );
+
+  const clearSession = useCallback(() => {
+    setUser(null);
+    if (typeof window !== 'undefined') {
+      localStorage.removeItem('auth_token');
+      localStorage.removeItem('auth_refresh_token');
+      localStorage.removeItem('auth_user');
+    }
   }, []);
 
-  return state;
-}
+  const refreshUser = useCallback(async () => {
+    if (typeof window === 'undefined') return;
+    const token = localStorage.getItem('auth_token');
+    if (!token) {
+      clearSession();
+      setIsLoading(false);
+      return;
+    }
 
-export function useAuthActions() {
-  if (!authActions && typeof window !== 'undefined') {
-    initializeAuth();
-  }
-  return authActions;
+    try {
+      const me = await api.getMe();
+      setUser(me);
+      localStorage.setItem('auth_user', JSON.stringify(me));
+    } catch {
+      clearSession();
+    } finally {
+      setIsLoading(false);
+    }
+  }, [clearSession]);
+
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    const storedUser = localStorage.getItem('auth_user');
+    const token = localStorage.getItem('auth_token');
+    if (storedUser && token) {
+      try {
+        setUser(JSON.parse(storedUser));
+      } catch {
+        clearSession();
+      }
+      refreshUser();
+    } else {
+      clearSession();
+      setIsLoading(false);
+    }
+  }, [clearSession, refreshUser]);
+
+  const login = useCallback(
+    async (email: string, password: string) => {
+      const res = await api.login({ email, password });
+      persistSession(res.user, res.accessToken, res.refreshToken);
+      return res.user as User;
+    },
+    [persistSession],
+  );
+
+  const register = useCallback(
+    async (data: RegisterData) => {
+      const res = await api.register(data);
+      persistSession(res.user, res.accessToken, res.refreshToken);
+      return res.user as User;
+    },
+    [persistSession],
+  );
+
+  const logout = useCallback(async () => {
+    const refreshToken =
+      typeof window !== 'undefined' ? localStorage.getItem('auth_refresh_token') || undefined : undefined;
+    try {
+      if (refreshToken) await api.logout(refreshToken);
+    } catch {
+      // Clear local session regardless of network errors
+    } finally {
+      clearSession();
+    }
+  }, [clearSession]);
+
+  const updateUser = useCallback((data: Partial<User>) => {
+    setUser((prev) => {
+      if (!prev) return prev;
+      const updated = { ...prev, ...data };
+      if (typeof window !== 'undefined') {
+        localStorage.setItem('auth_user', JSON.stringify(updated));
+      }
+      return updated;
+    });
+  }, []);
+
+  return (
+    <AuthContext.Provider
+      value={{
+        user,
+        isLoading,
+        isAuthenticated: !!user,
+        login,
+        register,
+        logout,
+        updateUser,
+        refreshUser,
+      }}
+    >
+      {children}
+    </AuthContext.Provider>
+  );
 }
 
 export function useAuth() {
-  const state = useAuthState();
-  const actions = useAuthActions();
-  return { ...state, ...actions };
-}
-
-export function AuthProvider({ children }: { children: ReactNode }) {
-  // This is a no-op provider for compatibility
-  return <>{children}</>;
+  const ctx = useContext(AuthContext);
+  if (!ctx) {
+    return {
+      user: null,
+      isLoading: false,
+      isAuthenticated: false,
+      login: async () => {
+        throw new Error('AuthProvider not mounted');
+      },
+      register: async () => {
+        throw new Error('AuthProvider not mounted');
+      },
+      logout: async () => {},
+      updateUser: () => {},
+      refreshUser: async () => {},
+    } as AuthContextValue;
+  }
+  return ctx;
 }

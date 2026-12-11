@@ -36,8 +36,13 @@ pnpm dev
 ### Access Points
 - **Web App**: http://localhost:3000
 - **API**: http://localhost:3001/api/v1
+- **Health Check**: http://localhost:3001/api/v1/health
 - **Swagger Docs**: http://localhost:3001/api/docs
 - **Storybook**: http://localhost:6006
+
+### Seeded Demo Accounts (after `pnpm db:seed`)
+- **Patient**: `patient@healthians.dev` / `Patient@123`
+- **Provider**: `provider@healthians.dev` / `Provider@123`
 
 ## Project Structure
 
@@ -97,10 +102,12 @@ pnpm storybook
 
 ### API (apps/api/.env)
 ```env
-DATABASE_URL="postgresql://user:pass@localhost:5432/healthians"
-JWT_SECRET="your-super-secret-jwt-key"
-LAB_WEBHOOK_SECRET="your-lab-webhook-secret"
-LAB_API_KEY="lab-dev-key"
+DATABASE_URL="postgresql://healthians:healthians_dev_password@localhost:5432/healthians?schema=public"
+JWT_SECRET="your-super-secret-jwt-key-change-in-production-min-32-chars"
+JWT_EXPIRES_IN="15m"
+JWT_REFRESH_EXPIRES_IN="7d"
+LAB_WEBHOOK_SECRET="your-lab-webhook-secret-change-in-production"
+LAB_API_KEY="lab-dev-key-change-in-production"
 PORT=3001
 FRONTEND_URL="http://localhost:3000"
 REDIS_URL="redis://localhost:6379"
@@ -109,8 +116,6 @@ REDIS_URL="redis://localhost:6379"
 ### Web (apps/web/.env)
 ```env
 NEXT_PUBLIC_API_URL="http://localhost:3001/api/v1"
-NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY="pk_test_..."
-CLERK_SECRET_KEY="sk_test_..."
 NEXT_PUBLIC_APP_URL="http://localhost:3000"
 ```
 

@@ -1,32 +1,56 @@
 import { z } from 'zod';
 
+const emptyToUndefined = (val: unknown) => (val === '' || val === null ? undefined : val);
+const nanToUndefined = (val: unknown) =>
+  val === '' || val === null || (typeof val === 'number' && Number.isNaN(val)) ? undefined : val;
+
 export const healthProfileSchema = z.object({
   name: z.string().optional(),
   dateOfBirth: z.string().min(1, 'Date of birth is required'),
   gender: z.enum(['FEMALE', 'MALE', 'NON_BINARY', 'PREFER_NOT_TO_SAY', 'TRANSGENDER']),
-  lifeStage: z.enum(['REPRODUCTIVE', 'PRECONCEPTION', 'PREGNANT', 'POSTPARTUM', 'PERIMENOPAUSE', 'POSTMENOPAUSE']).optional(),
-  menstrualStatus: z.enum(['REGULAR', 'IRREGULAR', 'PERIMENOPAUSE', 'POSTMENOPAUSE', 'NOT_APPLICABLE']).optional(),
-  lastMenstrualDate: z.string().optional(),
-  cycleLength: z.number().min(21).max(45).optional(),
+  lifeStage: z.preprocess(
+    emptyToUndefined,
+    z
+      .enum(['REPRODUCTIVE', 'PRECONCEPTION', 'PREGNANT', 'POSTPARTUM', 'PERIMENOPAUSE', 'POSTMENOPAUSE'])
+      .optional(),
+  ),
+  menstrualStatus: z.preprocess(
+    emptyToUndefined,
+    z
+      .enum(['REGULAR', 'IRREGULAR', 'PERIMENOPAUSE', 'POSTMENOPAUSE', 'NOT_APPLICABLE'])
+      .optional(),
+  ),
+  lastMenstrualDate: z.preprocess(emptyToUndefined, z.string().optional()),
+  cycleLength: z.preprocess(nanToUndefined, z.number().min(21).max(45).optional()),
   conditions: z.array(z.string()).default([]),
-  pregnancyStatus: z.enum(['NOT_PREGNANT', 'TRIMESTER_1', 'TRIMESTER_2', 'TRIMESTER_3']).default('NOT_PREGNANT'),
-  dueDate: z.string().optional(),
+  pregnancyStatus: z
+    .enum(['NOT_PREGNANT', 'TRIMESTER_1', 'TRIMESTER_2', 'TRIMESTER_3'])
+    .default('NOT_PREGNANT'),
+  dueDate: z.preprocess(emptyToUndefined, z.string().optional()),
   preparationNotes: z.string().optional(),
-  privacyFlags: z.object({
-    discreetPackaging: z.boolean().default(false),
-    privateResults: z.boolean().default(false),
-    noSensitiveMarketing: z.boolean().default(false),
-  }).default({}),
+  privacyFlags: z
+    .object({
+      discreetPackaging: z.boolean().default(false),
+      privateResults: z.boolean().default(false),
+      noSensitiveMarketing: z.boolean().default(false),
+    })
+    .default({}),
 });
 
 export const lifeStageWizardSchema = z.object({
   step: z.number().min(1).max(4),
   age: z.number().min(10).max(100),
-  menstrualStatus: z.enum(['REGULAR', 'IRREGULAR', 'PERIMENOPAUSE', 'POSTMENOPAUSE', 'NOT_APPLICABLE']).optional(),
+  menstrualStatus: z
+    .enum(['REGULAR', 'IRREGULAR', 'PERIMENOPAUSE', 'POSTMENOPAUSE', 'NOT_APPLICABLE'])
+    .optional(),
   lastMenstrualDate: z.string().optional(),
   cycleLength: z.number().min(21).max(45).optional(),
-  lifeStage: z.enum(['REPRODUCTIVE', 'PRECONCEPTION', 'PREGNANT', 'POSTPARTUM', 'PERIMENOPAUSE', 'POSTMENOPAUSE']).optional(),
-  goal: z.enum(['WELLNESS', 'TRYING_TO_CONCEIVE', 'PREGNANT', 'POSTPARTUM', 'MANAGING_CONDITION']).optional(),
+  lifeStage: z
+    .enum(['REPRODUCTIVE', 'PRECONCEPTION', 'PREGNANT', 'POSTPARTUM', 'PERIMENOPAUSE', 'POSTMENOPAUSE'])
+    .optional(),
+  goal: z
+    .enum(['WELLNESS', 'TRYING_TO_CONCEIVE', 'PREGNANT', 'POSTPARTUM', 'MANAGING_CONDITION'])
+    .optional(),
   conditions: z.array(z.string()).default([]),
   pregnancyTrimester: z.enum(['TRIMESTER_1', 'TRIMESTER_2', 'TRIMESTER_3']).optional(),
 });

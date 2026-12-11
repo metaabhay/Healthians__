@@ -8,7 +8,7 @@ import { useEffect } from 'react';
 export const dynamic = 'force-dynamic';
 
 export default function DashboardLayoutWrapper({ children }: { children: React.ReactNode }) {
-  const { user, isLoading, isAuthenticated } = useAuth();
+  const { user, isLoading, isAuthenticated, logout } = useAuth();
   const router = useRouter();
 
   useEffect(() => {
@@ -27,8 +27,16 @@ export default function DashboardLayoutWrapper({ children }: { children: React.R
 
   if (!isAuthenticated) return null;
 
+  const handleLogout = async () => {
+    await logout();
+    router.push('/login');
+  };
+
   return (
-    <DashboardLayout user={{ name: user?.name || 'User', email: user?.email || '', avatar: user?.avatar }}>
+    <DashboardLayout
+      user={{ name: user?.name || 'User', email: user?.email || '', avatar: user?.avatar }}
+      onLogout={handleLogout}
+    >
       {children}
     </DashboardLayout>
   );

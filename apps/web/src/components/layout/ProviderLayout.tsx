@@ -80,7 +80,7 @@ export function ProviderLayout({ children, provider, onLogout }: ProviderLayoutP
           <button className="lg:hidden p-2 rounded-md hover:bg-surface-tertiary" onClick={() => setSidebarOpen(true)} aria-label="Open menu" aria-expanded={sidebarOpen}><Menu className="h-5 w-5" /></button>
           <div className="flex-1" />
           <div className="flex items-center gap-4">
-            <button className="relative p-2 rounded-full hover:bg-surface-tertiary" aria-label="Notifications"><Bell className="h-5 w-5 text-text-secondary" /><span className="absolute top-1 right-1 h-4 w-4 rounded-full bg-red-500 text-[10px] font-medium text-white flex items-center justify-center">2</span></button>
+            <Link href="/provider/orders" className="relative p-2 rounded-full hover:bg-surface-tertiary" aria-label="Notifications"><Bell className="h-5 w-5 text-text-secondary" /></Link>
             {provider && <div className="flex items-center gap-3"><Avatar src={provider.avatar} fallback={provider.name} size="sm" /></div>}
           </div>
         </header>

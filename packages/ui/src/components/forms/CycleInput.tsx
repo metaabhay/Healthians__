@@ -53,7 +53,7 @@ export function CycleInput({ value, onChange, packageBiomarkers = [], showGuidan
         optimal.push(bio);
         return;
       }
-      if (guidance.includes('Day 2-3') && cycleDay <= 3) optimal.push(bio);
+      if (guidance.includes('Day 2-3') && cycleDay >= 2 && cycleDay <= 3) optimal.push(bio);
       else if (guidance.includes('Day 21') && cycleDay >= 19 && cycleDay <= 23) optimal.push(bio);
       else if (guidance.includes('Morning') || guidance.includes('Fasting')) optimal.push(bio);
       else suboptimal.push(bio);

@@ -127,10 +127,9 @@ export function DashboardLayout({ children, user, onLogout }: DashboardLayoutPro
           <div className="flex-1" />
 
           <div className="flex items-center gap-4">
-            <button className="relative p-2 rounded-full hover:bg-surface-tertiary transition-colors" aria-label="Notifications">
+            <Link href="/dashboard/bookings" className="relative p-2 rounded-full hover:bg-surface-tertiary transition-colors" aria-label="Notifications">
               <Bell className="h-5 w-5 text-text-secondary" />
-              <span className="absolute top-1 right-1 h-4 w-4 rounded-full bg-red-500 text-[10px] font-medium text-white flex items-center justify-center">3</span>
-            </button>
+            </Link>
 
             {user && (
               <div className="flex items-center gap-3">
