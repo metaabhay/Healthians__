@@ -23,7 +23,7 @@ export interface TestPackage {
   requiresFasting: boolean;
   preparationNotes?: string;
   isActive: boolean;
-  sortOrder: number;
+  sortOrder?: number;
 }
 
 interface PackageCardProps {

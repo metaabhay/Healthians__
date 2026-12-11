@@ -163,10 +163,13 @@ export function HealthProfileForm({ defaultValues, onSubmit, isSubmitting }: Hea
                   id="customCondition"
                   placeholder="Type to add..."
                   onKeyDown={(e) => {
-                    if (e.key === 'Enter' && e.currentTarget.value.trim()) {
-                      const current = watch('conditions') || [];
-                      setValue('conditions', [...current, e.currentTarget.value.trim()]);
-                      e.currentTarget.value = '';
+                    if (e.key === 'Enter') {
+                      e.preventDefault();
+                      if (e.currentTarget.value.trim()) {
+                        const current = watch('conditions') || [];
+                        setValue('conditions', [...current, e.currentTarget.value.trim()]);
+                        e.currentTarget.value = '';
+                      }
                     }
                   }}
                 />

@@ -26,7 +26,7 @@ export function WomensHealthHub({ userProfile, onNavigate }: WomensHealthHubProp
       {/* Hero Section */}
       <div className="rounded-2xl bg-gradient-to-br from-primary-50 via-background-primary to-wellness-50 dark:from-primary-900/20 dark:via-background-primary dark:to-wellness-900/20 p-8">
         <div className="max-w-3xl">
-          <h1 className="text-3xl font-bold text-text-primary mb-2">Women\'s Health Center</h1>
+          <h1 className="text-3xl font-bold text-text-primary mb-2">Women&apos;s Health Center</h1>
           <p className="text-text-secondary mb-6">
             Personalized test packages, cycle-aware scheduling, and expert insights for every life stage.
           </p>
@@ -106,12 +106,12 @@ export function WomensHealthHub({ userProfile, onNavigate }: WomensHealthHubProp
           <h3 className="text-lg font-semibold text-text-primary mb-4">Health Guides</h3>
           <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
             {[
-              { title: 'Understanding PCOS', category: 'Condition Guide', readTime: '5 min' },
-              { title: 'Thyroid & Fertility', category: 'Condition Guide', readTime: '4 min' },
-              { title: 'Preparing for AMH Test', category: 'Test Prep', readTime: '3 min' },
-              { title: 'Pregnancy Trimester Guide', category: 'Life Stage', readTime: '7 min' },
+              { title: 'Understanding PCOS', category: 'Condition Guide', readTime: '5 min', href: '/packages/womens-health?category=WOMENS_HEALTH' },
+              { title: 'Thyroid & Fertility', category: 'Condition Guide', readTime: '4 min', href: '/packages/womens-health?category=FERTILITY' },
+              { title: 'Preparing for AMH Test', category: 'Test Prep', readTime: '3 min', href: '/booking/cycle-calculator' },
+              { title: 'Pregnancy Trimester Guide', category: 'Life Stage', readTime: '7 min', href: '/packages/womens-health?category=PREGNANCY' },
             ].map((guide) => (
-              <button key={guide.title} className="text-left p-3 rounded-lg hover:bg-surface-secondary transition-colors" onClick={() => alert(`Opening: ${guide.title}`)}>
+              <button key={guide.title} className="text-left p-3 rounded-lg hover:bg-surface-secondary transition-colors" onClick={() => onNavigate?.(guide.href)}>
                 <p className="font-medium text-text-primary">{guide.title}</p>
                 <div className="flex items-center gap-2 mt-1 text-xs">
                   <Badge variant="secondary">{guide.category}</Badge>

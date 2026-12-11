@@ -49,8 +49,9 @@ export function calculateCycleDay(lastMenstrualDate: string | Date, cycleLength 
 
 export function getCyclePhase(cycleDay: number, cycleLength = 28): 'MENSTRUAL' | 'FOLLICULAR' | 'OVULATORY' | 'LUTEAL' {
   if (cycleDay <= 5) return 'MENSTRUAL';
-  if (cycleDay <= 14) return 'FOLLICULAR';
-  if (cycleDay <= 17) return 'OVULATORY';
+  const ovulationEnd = Math.max(15, Math.round(cycleLength / 2) + 3);
+  if (cycleDay <= ovulationEnd - 3) return 'FOLLICULAR';
+  if (cycleDay <= ovulationEnd) return 'OVULATORY';
   return 'LUTEAL';
 }
 

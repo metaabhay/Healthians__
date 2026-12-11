@@ -59,7 +59,7 @@ export function CycleDayCalculator({ onCalculate, defaultCycleLength = 28, packa
         optimal.push(bio);
         return;
       }
-      if (guidance.includes('Day 2-3') && calculation <= 3) optimal.push(bio);
+      if (guidance.includes('Day 2-3') && calculation >= 2 && calculation <= 3) optimal.push(bio);
       else if (guidance.includes('Day 21') && calculation >= 19 && calculation <= 23) optimal.push(bio);
       else if (guidance.includes('Morning') || guidance.includes('Fasting')) optimal.push(bio);
       else suboptimal.push(bio);
