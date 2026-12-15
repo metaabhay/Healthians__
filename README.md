@@ -15,7 +15,7 @@ A comprehensive diagnostic platform with women's health focus, featuring cycle-a
 ```bash
 # Clone and install
 git clone <repo>
-cd healthians-clone
+cd Healthians__
 pnpm install
 
 # Set up environment
